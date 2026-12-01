@@ -466,7 +466,8 @@ namespace UglyToad.PdfPig.Writer
                 throw new KeyNotFoundException($"Page {pageNumber} was not found in the source document.");
             }
 
-            var page = document.GetPage(pageNumber);
+            Page? page = null;
+            Func<Page> getPage = () => page ??= document.GetPage(pageNumber);
             var pcp = new PageContentParser(ReflectionGraphicsStateOperationFactory.Instance, StackDepthGuard.Infinite, true);
 
             // copy content streams
@@ -591,7 +592,7 @@ namespace UglyToad.PdfPig.Writer
                         kvp.Value,
                         document.Structure.TokenScanner,
                         refs,
-                        page,
+                        getPage,
                         options.CopyLinkFunc,
                         x => links.Add(x));
 
@@ -706,7 +707,7 @@ namespace UglyToad.PdfPig.Writer
             IToken val,
             IPdfTokenScanner sourceScanner,
             IDictionary<IndirectReference, IndirectReferenceToken> refs,
-            Page page,
+            Func<Page> getPage,
             Func<PdfAction, PdfAction?>? linkCopyFunc = null,
             Action<(DictionaryToken, PdfAction)>? deferredActionUpdate = null)
         {
@@ -795,7 +796,7 @@ namespace UglyToad.PdfPig.Writer
 
                 if (linkCopyFunc != null && deferredActionUpdate != null)
                 {
-                    var action = page.annotationProvider.GetAction(annotDict);
+                    var action = getPage().annotationProvider.GetAction(annotDict);
 
                     if (action != null)
                     {

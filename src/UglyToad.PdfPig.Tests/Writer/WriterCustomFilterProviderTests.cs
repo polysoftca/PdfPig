@@ -48,15 +48,6 @@ namespace UglyToad.PdfPig.Tests.Writer
 
             using (var document = PdfDocument.Open(input, new ParsingOptions { FilterProvider = provider }))
             {
-                // AddPage parses the source page, which decodes the content stream, and then decodes it a second
-                // time to look for a globally applied transform. Measure the cost of the former so the assertion
-                // below is about the latter only.
-                provider.ResetCount();
-                document.GetPage(1);
-                var decodesPerPageParse = provider.CustomFilterDecodeCount;
-
-                Assert.True(decodesPerPageParse > 0);
-
                 using (var output = new MemoryStream())
                 {
                     using (var builder = new PdfDocumentBuilder(output, false))
@@ -65,12 +56,12 @@ namespace UglyToad.PdfPig.Tests.Writer
 
                         builder.AddPage(document, 1);
 
-                        // The global transform lookup can only decode the copied content stream if it was handed
-                        // the provider from the parsing options.
+                        // AddPage no longer parses a source page without link annotations, so every decode it makes
+                        // is the global transform lookup, which can only decode the copied content stream if it was
+                        // handed the provider from the parsing options.
                         Assert.True(
-                            provider.CustomFilterDecodeCount > decodesPerPageParse,
-                            $"Expected AddPage to decode the content stream with the supplied filter provider, "
-                            + $"but it only decoded {provider.CustomFilterDecodeCount} stream(s), the same as parsing the page.");
+                            provider.CustomFilterDecodeCount > 0,
+                            "Expected AddPage to decode the content stream with the supplied filter provider, but it decoded none.");
                     }
 
                     using (var copied = PdfDocument.Open(output.ToArray(), new ParsingOptions { FilterProvider = provider }))

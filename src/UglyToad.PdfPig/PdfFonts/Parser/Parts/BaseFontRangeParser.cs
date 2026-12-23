@@ -11,6 +11,12 @@
     /// </summary>
     internal class BaseFontRangeParser : ICidFontPartParser<NumericToken>
     {
+        /// <summary>
+        /// The most codes one CMap may map. Two-byte codes need half of it; without a limit a range of four-byte codes, a few
+        /// bytes in the file, fills the memory.
+        /// </summary>
+        private const int MaxMappedCodes = 0x20000;
+
         public void Parse(NumericToken numberOfOperations, ITokenScanner scanner, CharacterMapBuilder builder)
         {
             for (var i = 0; i < numberOfOperations.Int; i++)
@@ -94,6 +100,11 @@
                     if (Compare(startCode, endCode) >= 0)
                     {
                         done = true;
+                    }
+
+                    if (builder.BaseFontCharacterMap.Count >= MaxMappedCodes)
+                    {
+                        throw new InvalidFontFormatException($"bfrange maps more than {MaxMappedCodes} codes: {lowSourceCode} to {highSourceCode}.");
                     }
 
                     builder.AddBaseFontCharacter(startCode, destinationBytes!);

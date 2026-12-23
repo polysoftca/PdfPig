@@ -3,6 +3,7 @@
     using PdfFonts.Cmap;
     using PdfFonts.Parser.Parts;
     using PdfPig.Tokens;
+    using UglyToad.PdfPig.Fonts;
 
     public class BaseFontRangeParserTests
     {
@@ -55,6 +56,28 @@
             Assert.Equal("penguin", builder.BaseFontCharacterMap[3]);
 
             Assert.Equal("<", builder.BaseFontCharacterMap[25]);
+        }
+
+        [Fact]
+        public void MapsEveryTwoByteCode()
+        {
+            var input = StringBytesTestConverter.Scanner("<0000> <FFFF> <0000>");
+
+            var builder = new CharacterMapBuilder();
+
+            parser.Parse(new NumericToken(1), input.scanner, builder);
+
+            Assert.Equal(65536, builder.BaseFontCharacterMap.Count);
+        }
+
+        [Fact]
+        public void RefusesARangeThatWouldFillTheMemory()
+        {
+            var input = StringBytesTestConverter.Scanner("<00000000> <7FFFFFFF> <0000>");
+
+            var builder = new CharacterMapBuilder();
+
+            Assert.Throws<InvalidFontFormatException>(() => parser.Parse(new NumericToken(1), input.scanner, builder));
         }
     }
 }
